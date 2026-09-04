@@ -4,9 +4,11 @@ const core = @import("core.zig");
 const Uuid = core.Uuid;
 
 /// Create a custom version 8 UUID.
-pub fn new(custom: *const [16]u8) Uuid {
-    var uuid: Uuid = std.mem.bytesToValue(u128, custom);
-
+/// Assumes that the custom u128 is big endian.
+/// Flips the necessary bits to conform to
+/// RFC9562 Section 5.8.
+pub fn new(custom: u128) Uuid {
+    var uuid = custom;
     // Set the two most significant bits of the
     // clock_seq_hi_and_reserved to zero and one.
     // Set the four most significant bits of the
@@ -14,6 +16,13 @@ pub fn new(custom: *const [16]u8) Uuid {
     uuid &= 0xffffffffffffff3fff0fffffffffffff;
     uuid |= 0x00000000000000800080000000000000;
     return uuid;
+}
+
+/// Create a custom version 8 UUID from a 16 byte array.
+/// Flips the necessary bits in custom[6] and custom[8]
+/// to conform to RFC9562 Section 5.8.
+pub fn newBytes(custom: *const [16]u8) Uuid {
+    return new(std.mem.bytesToValue(u128, custom));
 }
 
 /// Generate a time based UUID for a custom timestamp
@@ -36,32 +45,31 @@ pub fn newTimeBased(io: std.Io, timestamp: i64) Uuid {
     // Set var and the 2 bits after it to 0
     s[8] &= 0x0f;
 
-    return new(&s);
+    return newBytes(&s);
 }
 
 /// Generate a name based UUID using a custom hashing algorithm
 /// following the example in RFC9562 Appendix B.2.
+/// Asserts that H provides a digest length of at least 16 bytes (128 bits).
 pub fn newNameBased(
     comptime H: type,
     namespace: Uuid,
     name: []const u8,
     options: H.Options,
 ) Uuid {
+    std.debug.assert(H.digest_length >= 16);
+
+    // Initialize the hash function and write the data to it.
     var hasher = H.init(options);
     hasher.update(std.mem.asBytes(&namespace));
     hasher.update(name);
 
+    // Generate the hash.
     var digest: [H.digest_length]u8 = undefined;
     hasher.final(&digest);
 
-    if (H.digest_length < 16) {
-        const s: 16[u8] = undefined;
-        @memcpy(s[0..H.digest_length], digest);
-        @memset(s[H.digest_length], 0);
-        return new(s);
-    } else {
-        return new(digest[0..16]);
-    }
+    // Use the first 16 bytes of the hash digest.
+    return newBytes(digest[0..16]);
 }
 
 test "B.1 Example of a name-based UUIDv8 Value (rfc9562)" {
@@ -94,8 +102,12 @@ test "B.2 Example of a name-based UUIDv8 Value (rfc9562)" {
 test "create a version 8 UUID" {
     const urn = @import("urn.zig");
 
-    const test_data = [_]u8{ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 };
-    const uuidv8 = new(&test_data);
+    const test_data: u128 = std.mem.nativeToBig(u128, 0x000102030405060708090a0b0c0d0e0f);
+    const uuidv8 = new(test_data);
     const urnv8 = urn.serialize(uuidv8);
     try std.testing.expectEqualStrings("00010203-0405-8607-8809-0a0b0c0d0e0f", &urnv8);
+
+    const test_bytes = [_]u8{ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 };
+    const uuidv8_bytes = newBytes(&test_bytes);
+    try std.testing.expectEqual(uuidv8, uuidv8_bytes);
 }
