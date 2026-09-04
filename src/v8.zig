@@ -22,11 +22,9 @@ pub fn newTimeBased(io: std.Io, timestamp: i64) Uuid {
     var s = [_]u8{0} ** 16;
 
     // Truncate the timestamp to it's least significant 60 bits
+    // and set the id's first 48 bits
     var truncated_ts = std.mem.nativeToBig(i64, (timestamp & 0xfffffffffffffff) << 4);
     var ts_bytes = std.mem.asBytes(&truncated_ts);
-
-    // Check the byte order of the timestamp
-    // and set the first 48 bits.
     @memcpy(s[0..6], ts_bytes[0..6]);
 
     // Skip the 4 version bits, and set the next 12 bits.
