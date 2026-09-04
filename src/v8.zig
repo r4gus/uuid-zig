@@ -59,16 +59,8 @@ pub fn newNameBased(
 ) Uuid {
     std.debug.assert(H.digest_length >= 16);
 
-    // Initialize the hash function and write the data to it.
-    var hasher = H.init(options);
-    hasher.update(std.mem.asBytes(&namespace));
-    hasher.update(name);
-
-    // Generate the hash.
-    var digest: [H.digest_length]u8 = undefined;
-    hasher.final(&digest);
-
-    // Use the first 16 bytes of the hash digest.
+    // Get the digest and use the first 16 bytes of the hash digest.
+    const digest = core.hash(H, namespace, name, options);
     return newBytes(digest[0..16]);
 }
 
