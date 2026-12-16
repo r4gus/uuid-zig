@@ -28,7 +28,7 @@ pub fn newBytes(custom: *const [16]u8) Uuid {
 /// Generate a time based UUID for a custom timestamp
 /// following the example in RFC9562 Appendix B.1.
 pub fn newTimeBased(io: std.Io, timestamp: i64) Uuid {
-    var s = [_]u8{0} ** 16;
+    var s: [16]u8 = @splat(0);
 
     // Truncate the timestamp to it's least significant 60 bits
     // and set the id's first 48 bits
