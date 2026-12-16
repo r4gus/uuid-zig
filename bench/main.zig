@@ -62,6 +62,19 @@ pub fn main(init: std.process.Init) !void {
 
             duration = start.durationTo(end);
         },
+        '8' => {
+            const start = std.Io.Timestamp.now(init.io, .real);
+
+            const data: u122 = @truncate(uuid.v4.fromIo(init.io));
+            while (i < iterations) : (i += 1) {
+                const id = uuid.v8.new(data);
+                std.mem.doNotOptimizeAway(id);
+            }
+
+            const end = std.Io.Timestamp.now(init.io, .real);
+
+            duration = start.durationTo(end);
+        },
         else => {
             try stderr.print("unsupported version!\nversions: v4, v7\nusage: {s} <nr-of-UUIDs> <version>\n", .{args[0]});
             return;
