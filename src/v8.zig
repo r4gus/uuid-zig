@@ -40,12 +40,13 @@ pub fn new(custom: u122) Uuid {
 
 // Create a new Uuid based on the given bytes.
 // Assumes that the bytes are in big endian order.
-// Returns an error if the most signifcant byte is > 4
+// Returns an error if the most significant byte is >= 4.
 pub fn newBytes(custom: *const [16]u8) !Uuid {
-    if (custom[0] > 4) {
-        return error.TooManyBits;
+    if (custom[0] >= 4) {
+        return error.ValueTooLarge;
     }
     const uuid = std.mem.bigToNative(u128, std.mem.bytesToValue(u128, custom));
+
     return new(@truncate(uuid));
 }
 
@@ -100,8 +101,6 @@ test "B.2 Example of a name-based UUIDv8 Value (rfc9562)" {
 }
 
 test "create a version 8 UUID" {
-    std.testing.log_level = .debug;
-
     const urn = @import("urn.zig");
 
     const test_data: u122 = @truncate(0x000102030405060708090a0b0c0d0ec0);
@@ -118,4 +117,12 @@ test "create a version 8 UUID" {
 
     const extracted_bytes = getCustomBytes(uuidv8_bytes);
     try std.testing.expectEqualStrings(&test_bytes, &extracted_bytes);
+
+    var max_val: u128 = std.math.maxInt(u122);
+    var max_bytes = std.mem.toBytes(std.mem.nativeToBig(u128, max_val));
+    _ = newBytes(&max_bytes) catch try std.testing.expect(false);
+
+    max_val += 1;
+    max_bytes = std.mem.toBytes(std.mem.nativeToBig(u128, max_val));
+    try std.testing.expectError(error.ValueTooLarge, newBytes(&max_bytes));
 }
