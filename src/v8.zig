@@ -38,9 +38,9 @@ pub fn new(custom: u122) Uuid {
     return uuid;
 }
 
-// Create a new Uuid based on the given bytes.
-// Assumes that the bytes are in big endian order.
-// Returns an error if the most significant byte is >= 4.
+/// Create a new Uuid based on the given bytes.
+/// Assumes that the bytes are in big endian order.
+/// Returns an error if the most significant byte is >= 4.
 pub fn newBytes(custom: *const [16]u8) !Uuid {
     if (custom[0] >= 4) {
         return error.ValueTooLarge;
