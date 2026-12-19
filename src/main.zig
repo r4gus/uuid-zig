@@ -15,6 +15,9 @@ pub const v5 = @import("v5.zig");
 /// UUID version 7 namespace
 pub const v7 = @import("v7.zig");
 
+/// UUID version 8 namespace
+pub const v8 = @import("v8.zig");
+
 /// Universally Unique IDentifier
 ///
 /// A UUID is 128 bits long, and can guarantee uniqueness across space and time (RFC4122).
@@ -26,4 +29,5 @@ test "main tests" {
     _ = v4;
     _ = v5;
     _ = v7;
+    _ = v8;
 }

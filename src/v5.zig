@@ -5,7 +5,7 @@ const Uuid = core.Uuid;
 
 /// Create a version 5 UUID from the namespace and name.
 pub fn new(namespace: Uuid, name: []const u8) Uuid {
-    const digest = hash(namespace, name);
+    const digest = core.hash(std.crypto.hash.Sha1, namespace, name, .{});
 
     // Use the first 16 bytes of the hash as the uuid bits
     var uuid: Uuid = std.mem.bytesToValue(u128, digest[0..16]);
@@ -17,25 +17,6 @@ pub fn new(namespace: Uuid, name: []const u8) Uuid {
     uuid &= 0xffffffffffffff3fff0fffffffffffff;
     uuid |= 0x00000000000000800050000000000000;
     return uuid;
-}
-
-fn hash(namespace: Uuid, name: []const u8) [std.crypto.hash.Sha1.digest_length]u8 {
-    // Generate the sha1 hash
-    var sha = std.crypto.hash.Sha1.init(.{});
-    sha.update(std.mem.asBytes(&namespace));
-    sha.update(name);
-    return sha.finalResult();
-}
-
-test "A.4 Example of a UUIDv5 Value (rfc9562) - only hash" {
-    const urn = @import("urn.zig");
-
-    const dns = urn.deserialize("6ba7b810-9dad-11d1-80b4-00c04fd430c8") catch unreachable;
-    const name = "www.example.com";
-
-    const digest = hash(dns, name);
-
-    try std.testing.expectEqualSlices(u8, "\x2e\xd6\x65\x7d\xe9\x27\x46\x8b\x55\xe1\x26\x65\xa8\xae\xa6\xa2\x2d\xee\x3e\x35", &digest);
 }
 
 test "A.4 Example of a UUIDv5 Value (rfc9562)" {

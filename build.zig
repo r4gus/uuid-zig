@@ -40,6 +40,7 @@ pub fn build(b: *std.Build) !void {
     const v4_example = addExample(b, uuid_module, "v4-example", "examples/uuid_v4.zig", target);
     const v5_example = addExample(b, uuid_module, "v5-example", "examples/uuid_v5.zig", target);
     const v7_example = addExample(b, uuid_module, "v7-example", "examples/uuid_v7.zig", target);
+    const v8_example = addExample(b, uuid_module, "v8-example", "examples/uuid_v8.zig", target);
 
     const run_v4_example = b.step("run-v4-example", "Run the v4 example");
     run_v4_example.dependOn(&v4_example.step);
@@ -47,6 +48,8 @@ pub fn build(b: *std.Build) !void {
     run_v5_example.dependOn(&v5_example.step);
     const run_v7_example = b.step("run-v7-example", "Run the v7 example");
     run_v7_example.dependOn(&v7_example.step);
+    const run_v8_example = b.step("run-v8-example", "Run the v8 example");
+    run_v8_example.dependOn(&v8_example.step);
 
     const run_bench = addBenchmark(b, uuid_module, "bench", "bench/main.zig", target);
     run_bench.addPassthruArgs();

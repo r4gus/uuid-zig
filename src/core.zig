@@ -147,6 +147,24 @@ pub fn version(uuid: Uuid) Version {
     };
 }
 
+/// Generate namespace based hash as per UUIDv3, UUIDv5, or Appendix B.2
+pub fn hash(
+    comptime H: type,
+    namespace: Uuid,
+    name: []const u8,
+    options: H.Options,
+) [H.digest_length]u8 {
+    // Initialize the hash function and write the data to it.
+    var hasher = H.init(options);
+    hasher.update(std.mem.asBytes(&namespace));
+    hasher.update(name);
+
+    // Generate the hash.
+    var digest: [H.digest_length]u8 = undefined;
+    hasher.final(&digest);
+    return digest;
+}
+
 test "get/set time_low" {
     var id: Uuid = 0xffeeddccbbaa99887766554433221100;
     try std.testing.expectEqual(@as(u32, @intCast(0x00112233)), getTimeLow(id));
@@ -223,4 +241,37 @@ test "get version" {
     try std.testing.expectEqual(Version.time_based_greg, version(0xaaaaaaaaaaaaaaaa0060aaaaaaaaaaaa));
     try std.testing.expectEqual(Version.time_based_epoch, version(0xaaaaaaaaaaaaaaaa0070aaaaaaaaaaaa));
     try std.testing.expectEqual(Version.custom, version(0xaaaaaaaaaaaaaaaa0080aaaaaaaaaaaa));
+}
+
+test "A.2 Example of a UUIDv3 Value (rfc9562) - only hash" {
+    const urn = @import("urn.zig");
+
+    const dns = urn.deserialize("6ba7b810-9dad-11d1-80b4-00c04fd430c8") catch unreachable;
+    const name = "www.example.com";
+
+    const digest = hash(std.crypto.hash.Md5, dns, name, .{});
+
+    try std.testing.expectEqualSlices(u8, "\x5d\xf4\x18\x81\x3a\xed\x05\x15\x48\xa7\x2f\x4a\x81\x4c\xf0\x9e", &digest);
+}
+
+test "A.4 Example of a UUIDv5 Value (rfc9562) - only hash" {
+    const urn = @import("urn.zig");
+
+    const dns = urn.deserialize("6ba7b810-9dad-11d1-80b4-00c04fd430c8") catch unreachable;
+    const name = "www.example.com";
+
+    const digest = hash(std.crypto.hash.Sha1, dns, name, .{});
+
+    try std.testing.expectEqualSlices(u8, "\x2e\xd6\x65\x7d\xe9\x27\x46\x8b\x55\xe1\x26\x65\xa8\xae\xa6\xa2\x2d\xee\x3e\x35", &digest);
+}
+
+test "B.2 Example of a UUIDv8 Value (rfc9562) - only hash" {
+    const urn = @import("urn.zig");
+
+    const dns = urn.deserialize("6ba7b810-9dad-11d1-80b4-00c04fd430c8") catch unreachable;
+    const name = "www.example.com";
+
+    const digest = hash(std.crypto.hash.sha2.Sha256, dns, name, .{});
+
+    try std.testing.expectEqualSlices(u8, "\x5c\x14\x6b\x14\x3c\x52\x4a\xfd\x93\x8a\x37\x5d\x0d\xf1\xfb\xf6\xfe\x12\xa6\x6b\x64\x5f\x72\xf6\x15\x87\x59\x38\x7e\x51\xf3\xc8", &digest);
 }
