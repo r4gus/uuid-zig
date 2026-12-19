@@ -105,6 +105,18 @@ const id = uuid.v7.new(io);
 const urn = uuid.urn.serialize(id);
 ```
 
+### v8
+
+Uuid version 8 provides a way to create your own custom uuid.
+
+```zig
+// Create a new UUID using a u122.
+const id = uuid.v8.new(789_145_870_123);
+
+// As a alternative, you can also use `uuid.v8.newBytes` with
+// a [16]u8 slice.
+```
+
 ### URN
 
 You can also parse URNs (UUID strings):
@@ -126,6 +138,7 @@ deterministic ids based on the data they refer to.
 * `v4` - UUIDs using random data.
 * `v5` - UUIDs that are deterministic for a given namespace and data.
 * `v7` - UUIDs using a Epoch timestamp in combination with random data.
+* `v8` - UUIDs with custom data.
 
 ## Encoding
 
