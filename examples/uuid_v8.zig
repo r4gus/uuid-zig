@@ -3,7 +3,7 @@ const uuid = @import("uuid-zig");
 
 pub fn main(init: std.process.Init) !void {
     // Uuid version 8 provides a way to create your own custom uuid.
-    // Create a new UUID using a u128.
+    // Create a new UUID using a u122.
     const id1 = uuid.v8.new(789_145_870_123);
     // Create a new UUID using a 16 byte array
     var data: [16]u8 = @splat(0x4f);
@@ -26,7 +26,7 @@ pub fn main(init: std.process.Init) !void {
     // You can retrieve the data as bytes, even if the id was made with a u122
     const data1 = uuid.v8.getCustomBytes(id1);
     const data2 = uuid.v8.getCustomBytes(id2);
-    // Some of the originil bits in the hash has been clobbered,
+    // Some of the original bits in the hash has been clobbered,
     // so there is no point to retreiving it, but you can if you really want to.
     const data3 = uuid.v8.getCustomBytes(id3);
     const namespace_urn = uuid.urn.serialize(namespace);
